@@ -1,0 +1,19 @@
+PTR 1e: etiquetas en español | Prueba 0.1.0
+
+Para Foundry v13, pensado para la build 13.348 y PTR 1e 4.4.3.
+No requiere Babele. No sustituye ninguna carpeta de sistemas.
+Solo corrige rótulos; no traduce compendios ni cambia reglas.
+
+1. Detén tu Foundry de Pokémon.
+2. Extrae ptr1e-etiquetas-es dentro de Data/modules de esa instancia.
+   Comprueba que quede Data/modules/ptr1e-etiquetas-es/module.json.
+3. Arranca Foundry. En un mundo de prueba con PTR 1e, ve a Ajustes
+   > Gestionar módulos y activa «PTR 1e: etiquetas en español».
+4. Con el idioma del cliente en Español, abre una ficha de entrenador.
+   Deberías ver Pokédex, Equipo, Entrenamiento, Curar, PS temporales,
+   PS actuales, PS máximos y EXP adicional (si se muestra ese campo).
+5. Para volver atrás, desactiva el módulo y recarga Foundry.
+
+Los botones conservan su acción original. El título puede omitir algunos
+según el tipo de ficha o los permisos. El módulo no cambia otros avisos
+ni ventanas que se abran al usar los botones.

@@ -1,0 +1,10 @@
+{
+  "id": "ptr1e-etiquetas-es",
+  "title": "PTR 1e: etiquetas en español",
+  "description": "Traduce ocho rótulos de las fichas de PTR 1e. No cambia reglas ni compendios.",
+  "version": "0.1.0",
+  "compatibility": { "minimum": "13.345", "maximum": "13" },
+  "relationships": { "systems": [{ "id": "ptu", "type": "system" }] },
+  "esmodules": ["scripts/ficha.mjs"],
+  "languages": [{ "lang": "es", "name": "Español", "path": "lang/es.json" }]
+}
