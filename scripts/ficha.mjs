@@ -449,6 +449,19 @@ const directoryButtons = [
 ];
 
 const knownPartyFolders = new Map();
+const partyFolderNames = new Map([["Party", "Equipo"], ["Box", "Caja"]]);
+const packFolderNames = new Map([
+  ["Automation & Information", ["Automatización e información", ["journals", "references", "macros", "effects"]]],
+  ["Items", ["Objetos", ["abilities", "capabilities", "items", "moves", "edges", "feats", "poke-edges", "species", "spirit-actions"]]],
+  ["Rolltables", ["Tablas de tiradas", ["habitats", "rolltables"]]]
+]);
+
+function refreshDirectoryFolders() {
+  if (!isSpanishPTR()) return;
+  for (const root of document.querySelectorAll("#actors, #journal, #compendium, .actors-sidebar, .compendium-sidebar")) {
+    translateDirectoryFolders(root);
+  }
+}
 
 function rememberOpenPartyFolders(app) {
   const trainerFolder = app.trainer?.folder;
@@ -460,28 +473,51 @@ function rememberOpenPartyFolders(app) {
     const folder = app.folders[key];
     if (folder?.type === "Actor" && folder.name === name && folder.id
       && folder.folder?.id === trainerFolder.id) {
-      knownPartyFolders.set(folder.id, name);
+      knownPartyFolders.set(folder.id, trainerFolder.id);
     }
   }
-  const actorsDirectory = document.querySelector("#sidebar #actors");
-  if (actorsDirectory) translateDirectoryFolders(actorsDirectory);
+  refreshDirectoryFolders();
+}
+
+function isTrainerPartyFolder(folder, parent) {
+  // Before the party sheet has been opened, resolve exactly the folder PTR
+  // would use for a trainer in this parent, including empty folders.
+  if (!parent.contents?.some(actor => actor.type === "character" && actor.folder?.id === parent.id)) return false;
+  const target = parent.children?.find(child => child.folder?.name === folder.name)?.folder
+    ?? game.folders.find(candidate => candidate.name === folder.name && candidate._source?.folder === parent.id);
+  return target?.id === folder.id;
+}
+
+function packFolderDisplayName(folder) {
+  const rule = packFolderNames.get(folder?.name);
+  if (!rule || folder.type !== "Compendium" || folder.folder || !isTargetVersion()) return;
+  const [label, packIds] = rule;
+  // Match a real shipped PTR pack in the folder (or a descendant), not an
+  // unrelated folder which happens to have the same generic English name.
+  for (const id of packIds) {
+    let parent = game.packs.get(`ptu.${id}`)?.folder;
+    for (let depth = 0; parent && depth <= 8; depth++, parent = parent.folder) {
+      if (parent.id === folder.id) return label;
+    }
+  }
 }
 
 function folderDisplayName(folder) {
   if (folder?.type === "JournalEntry" && folder.name === "Actor Notes"
     && folder.id === game.settings.get("ptu", "worldNotesFolder")) return "Notas de actores";
-  if (folder?.type !== "Actor" || !["Party", "Box"].includes(folder.name) || !folder.folder?.id) return;
+  if (folder?.type === "Compendium") return packFolderDisplayName(folder);
+  if (folder?.type !== "Actor" || !partyFolderNames.has(folder.name) || !folder.folder?.id) return;
 
-  // 4.4.3 has no provenance flag on folders. Use the trainer and boxed flags
-  // on Pokémon, plus the shared parent folder, to identify folders used by PTR.
-  const trainer = folder.contents?.some(actor => {
+  const parent = folder.folder;
+  const assigned = folder.contents?.some(actor => {
     const state = actor.flags?.ptu?.party;
     if (actor.type !== "pokemon" || !state?.trainer || Boolean(state.boxed) !== (folder.name === "Box")) return false;
     const owner = game.actors.get(state.trainer);
-    return owner?.type === "character" && owner.folder?.id === folder.folder.id;
+    return owner?.type === "character" && owner.folder?.id === parent.id;
   });
-  if (trainer) knownPartyFolders.set(folder.id, folder.name);
-  if (knownPartyFolders.get(folder.id) === folder.name) return folder.name === "Box" ? "Caja" : "Equipo";
+  if (assigned || knownPartyFolders.get(folder.id) === parent.id || (isTargetVersion() && isTrainerPartyFolder(folder, parent))) {
+    return partyFolderNames.get(folder.name);
+  }
 }
 
 function translateDirectoryFolders(root) {
@@ -501,9 +537,29 @@ Hooks.on("renderAbstractSidebarTab", (app, html) => {
     if (sidebar) translateText(sidebar, directoryButtons);
     const root = html?.querySelectorAll ? html : html?.[0];
     if (root?.querySelectorAll) translateDirectoryFolders(root);
-    if (sidebar && sidebar !== root) translateDirectoryFolders(sidebar);
+    refreshDirectoryFolders();
   });
 });
+
+for (const hook of ["renderActorDirectory", "renderCompendiumDirectory"]) {
+  Hooks.on(hook, (app, html) => {
+    if (!isSpanishPTR()) return;
+    const root = html?.querySelectorAll ? html : html?.[0];
+    if (root?.querySelectorAll) translateDirectoryFolders(root);
+  });
+}
+
+Hooks.once("ready", () => {
+  if (isSpanishPTR()) queueMicrotask(refreshDirectoryFolders);
+});
+for (const hook of ["createFolder", "updateFolder", "deleteFolder"]) {
+  Hooks.on(hook, (folder) => {
+    if (!isSpanishPTR() || !["Actor", "Compendium"].includes(folder.type)) return;
+    // The normal sidebar render also reapplies the labels with the new DOM.
+    queueMicrotask(refreshDirectoryFolders);
+  });
+  if (hook === "deleteFolder") Hooks.on(hook, folder => knownPartyFolders.delete(folder.id));
+}
 
 Hooks.on("renderDialog", (app, html) => {
   if (!isSpanishPTR() || app.title !== "Overwrite Party") return;
