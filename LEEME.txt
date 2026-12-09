@@ -1,4 +1,4 @@
-PTR 1e: etiquetas en español | Prueba 0.1.0
+PTR 1e: etiquetas en español | Beta 0.2.0-beta.2
 
 Para Foundry v13, pensado para la build 13.348 y PTR 1e 4.4.3.
 No requiere Babele. No sustituye ninguna carpeta de sistemas.
@@ -17,3 +17,7 @@ Solo corrige rótulos; no traduce compendios ni cambia reglas.
 Los botones conservan su acción original. El título puede omitir algunos
 según el tipo de ficha o los permisos. El módulo no cambia otros avisos
 ni ventanas que se abran al usar los botones.
+
+Prueba la ficha de especie de Absol y sus enlaces de movimientos, habilidades y
+capacidades. Revisa sus pestañas y columnas, las etiquetas de reglas y los
+controles e inventario de las fichas de entrenador normal y compacta.
