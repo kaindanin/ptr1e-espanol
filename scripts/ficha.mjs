@@ -708,3 +708,63 @@ function translateMoveSheet(root, app) {
     }
   }
 }
+
+const habitatPack = "ptu.habitats";
+const habitatSource = /^Compendium\.ptu\.habitats\.RollTable\.([A-Za-z0-9]{16})$/;
+const habitatLookups = new Map();
+
+async function habitatDisplayName(table) {
+  if (!isSpanishPTR() || !isTargetVersion() || !game.modules.get("babele")?.active
+    || table?.documentName !== "RollTable" || table.pack) return;
+  const source = table._stats?.compendiumSource;
+  const legacySource = table.getFlag("core", "sourceId");
+  if (source && legacySource && source !== legacySource) return;
+  const id = habitatSource.exec(source ?? legacySource ?? "")?.[1];
+  if (!id) return;
+  const pack = game.packs.get(habitatPack);
+  if (!pack || !game.babele?.isTranslated(habitatPack)) return;
+  if (!habitatLookups.has(id)) {
+    const lookup = Promise.resolve().then(() => pack.getDocument(id));
+    habitatLookups.set(id, lookup);
+    lookup.then(document => {
+      if (!document?.getFlag("babele", "hasTranslation")) habitatLookups.delete(id);
+    }, () => habitatLookups.delete(id));
+  }
+  try {
+    const original = await habitatLookups.get(id);
+    if (!original?.getFlag("babele", "hasTranslation")) return;
+    const previous = original.getFlag("babele", "originalName");
+    if (!previous || table.name !== previous || original.name === previous) return;
+    return { previous, translated: original.name };
+  } catch {
+    // A missing or inaccessible compendium record keeps the world label.
+  }
+}
+
+Hooks.on("renderRollTableDirectory", (app, html) => {
+  if (!isSpanishPTR() || !isTargetVersion()) return;
+  const root = html?.querySelectorAll ? html : html?.[0];
+  if (!root?.querySelectorAll) return;
+  for (const row of root.querySelectorAll(".directory-item.document[data-entry-id], .directory-item.document[data-document-id]")) {
+    const table = game.tables.get(row.dataset.entryId ?? row.dataset.documentId);
+    void habitatDisplayName(table).then(label => {
+      if (label && row.isConnected) translateText(row, [
+        [".entry-name, .entry-name > a, .document-name, .document-name > a", label.previous, label.translated]
+      ]);
+    });
+  }
+});
+
+function translateHabitatWindow(app, html) {
+  const table = app.document ?? app.object;
+  if (table?.documentName !== "RollTable") return;
+  const root = html?.querySelectorAll ? html : html?.[0];
+  void habitatDisplayName(table).then(label => {
+    const frame = root?.closest?.(".window-app, .application") ?? app.element?.[0] ?? app.element;
+    if (label && frame?.isConnected) {
+      translateText(frame, [[".window-header .window-title", label.previous, label.translated]]);
+    }
+  });
+}
+Hooks.on("renderApplication", translateHabitatWindow);
+Hooks.on("renderApplicationV2", translateHabitatWindow);
