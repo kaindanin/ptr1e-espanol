@@ -56,3 +56,38 @@ Hooks.on("renderActorSheet", (app, html) => {
     }
   }
 });
+
+Hooks.on("renderItemSheet", (app, html) => {
+  if (globalThis.game?.system?.id !== "ptu" || globalThis.game?.i18n?.lang !== "es"
+    || app.item?.type !== "species"
+    || app.template !== "systems/ptu/static/templates/item/species-sheet.hbs") return;
+
+  const root = html?.querySelectorAll ? html : html?.[0];
+  if (!root?.querySelectorAll) return;
+
+  const names = new Map();
+  for (const row of root.querySelectorAll(
+    '.tab[data-tab="moves"] li.move-item[data-item-uuid], '
+    + '.tab[data-tab="abilities"] li.ability-item[data-item-uuid], '
+    + '.tab[data-tab="capabilities"] li.capability-item[data-item-uuid]'
+  )) {
+    const uuid = row.dataset.itemUuid;
+    const label = row.querySelector(":scope > .item-name > h4");
+    if (!uuid || !label) continue;
+
+    if (!names.has(uuid)) names.set(uuid, resolveSpeciesItemName(uuid));
+    void names.get(uuid).then(name => {
+      if (name) label.textContent = name;
+    });
+  }
+});
+
+async function resolveSpeciesItemName(uuid) {
+  try {
+    const document = await foundry.utils.fromUuid(uuid);
+    return document?.name?.trim();
+  } catch {
+    // A missing or inaccessible link keeps the label supplied by PTR.
+    return undefined;
+  }
+}
