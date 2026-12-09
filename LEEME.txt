@@ -1,4 +1,4 @@
-PTR 1e: etiquetas en español | Beta 0.2.0-beta.3
+PTR 1e: etiquetas en español | Beta 0.2.0-beta.4
 
 Para Foundry v13, pensado para la build 13.348 y PTR 1e 4.4.3.
 No requiere Babele. No sustituye ninguna carpeta de sistemas.
@@ -37,3 +37,22 @@ Beta.3 — Cobertura y comprobación
   y pasar el puntero sobre Inventario. Revisar categorías, Valor total, los
   cuatro botones de cabecera y los tres enlaces de Absol. Comprobar que los
   clics, las selecciones y los valores funcionan igual.
+
+Beta.4 — Fichas, Equipo y barra lateral
+- Entrenador: espacios usados, abreviaturas de estadísticas, fracciones de
+  PS, rótulo corto de subida de nivel y opciones de habilidades por clave.
+  Concursos reutiliza las traducciones del desplegable.
+- Forcejeo generado: se traduce sólo en su lista propia. Se conservan Normal
+  y DB, igual que en el diccionario oficial. CP sustituye AC en lo visible.
+- Equipo: grupos, nivel, nivel medio, descarga y confirmación de sobrescritura.
+  Lateral: cuatro botones de Actores, importación masiva de Objetos y explorador
+  de Compendios. La carpeta de notas se identifica por worldNotesFolder.
+- Caja y Equipo en Actores se muestran traducidas si los indicadores de
+  Pokémon y su entrenador vinculan la carpeta con PTR. Una carpeta vacía,
+  sin ese vínculo y sin identificación previa en la sesión, queda como
+  Box o Party porque PTR 4.4.3 no le pone un indicador propio. Mass Item
+  Import y Old-CSE-Migration también se identifican sólo por nombre, así que
+  se conservan. Las carpetas con nombres de entrenadores quedan intactas.
+- Comprobación en instancia aislada: actualizar, abrir dos veces Equipo,
+  mover un Pokémon en ambos sentidos, abrir Notas y comprobar los IDs de
+  las carpetas, los controles de ambas fichas y un enlace de Absol.
