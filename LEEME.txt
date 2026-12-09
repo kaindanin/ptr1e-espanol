@@ -1,4 +1,4 @@
-PTR 1e: etiquetas en español | Beta 0.2.0-beta.4
+PTR 1e: etiquetas en español | Beta 0.2.0-beta.5
 
 Para Foundry v13, pensado para la build 13.348 y PTR 1e 4.4.3.
 No requiere Babele. No sustituye ninguna carpeta de sistemas.
@@ -56,3 +56,15 @@ Beta.4 — Fichas, Equipo y barra lateral
 - Comprobación en instancia aislada: actualizar, abrir dos veces Equipo,
   mover un Pokémon en ambos sentidos, abrir Notas y comprobar los IDs de
   las carpetas, los controles de ambas fichas y un enlace de Absol.
+
+Beta.5 — Caja y Equipo vacíos
+- Al abrir Equipo, se usan los IDs de Caja y Equipo que devuelve PTR en
+  cada render, incluido el que sigue a la creación asíncrona. Los alias
+  visibles duran la sesión y se recuperan al volver a abrir Equipo.
+  Las carpetas con Pokémon siguen reconociéndose por sus indicadores.
+- El Forcejeo usa «Daño Base» (ITEM.DamageBase) y «CP» (ITEM.AC) del
+  diccionario oficial, sin cambiar los valores.
+- En Foundry de prueba, abre Equipo con un entrenador sin Pokémon,
+  espera a que aparezcan Caja y Equipo y vuelve a abrir Equipo. Comprueba
+  que conserva las dos carpetas y que siguen disponibles Notas y los
+  nombres de carpetas manuales ajenas a ese entrenador.
