@@ -53,7 +53,10 @@ Hooks.on("renderActorSheet", (app, html) => {
     translateTrainerDetails(root);
   }
   translateHeader(app, headerLabels);
-  if (isTargetVersion()) translateActorMoveControls(root, app);
+  if (isTargetVersion()) {
+    translatePTRControls(root);
+    translateActorMoveControls(root, app);
+  }
   for (const box of root.querySelectorAll(".swsh-box")) {
     const body = box.querySelector(":scope > .swsh-body");
     if (!body) continue;
@@ -82,10 +85,12 @@ function isSpeciesSheet(app) {
 }
 
 Hooks.on("renderItemSheet", (app, html) => {
-  if (!isSpeciesSheet(app)) return;
-
+  if (!isSpanishPTR()) return;
   const root = html?.querySelectorAll ? html : html?.[0];
   if (!root?.querySelectorAll) return;
+  if (isTargetVersion() && sheetItem(app)?.documentName === "Item"
+    && root.querySelector("nav.tabs")) translatePTRControls(root);
+  if (!isSpeciesSheet(app)) return;
 
   translateSpeciesSheet(root);
   const frame = app.element?.querySelectorAll ? app.element : app.element?.[0];
@@ -280,7 +285,17 @@ const controlTitles = new Map([
   ["Delete Evolution Item", "Eliminar objeto de evolución"],
   ["Sort Name", "Ordenar por nombre"], ["Sort Id", "Ordenar por ID"],
   ["Hide Unknown", "Ocultar desconocidos"], ["Hide Seen", "Ocultar vistos"],
-  ["Hide Owned", "Ocultar capturados"]
+  ["Hide Owned", "Ocultar capturados"], ["Settings", "Ajustes"],
+  ["This item has automation!", "Este elemento tiene automatización."],
+  ["This item has disabled automation!", "La automatización de este elemento está desactivada."],
+  ["Condition Overriden", "Condición sustituida"],
+  ["Move to Available", "Mover a disponibles"],
+  ["Trainer Image", "Imagen del entrenador"], ["Feature Item", "Rasgo"],
+  ["Edge Item", "Umbral"], ["Roll Table", "Tabla de tirada"],
+  ["Standard Action", "Acción estándar"], ["Shift Action", "Acción de desplazamiento"],
+  ["Swift Action", "Acción rápida"], ["Feats", "Rasgos"], ["Abilities", "Habilidades"],
+  ["Moves", "Movimientos"], ["Items", "Objetos"],
+  ["Toggle Acted", "Marcar o desmarcar como actuado"]
 ]);
 const applicationTitles = new Map([
   ["config/inventory-config-sheet.hbs", ["Inventory Configuration", "Configuración de inventario"]],
@@ -309,10 +324,7 @@ Hooks.on("renderApplication", (app, html) => {
     if (template.startsWith("item/")) translateHeader(app, speciesHeaderLabels);
   }
 
-  for (const control of root.querySelectorAll("a.item-control[title], button[title], a.sluggify[title]")) {
-    const label = controlTitles.get(control.title);
-    if (label) control.title = label;
-  }
+  if (isTargetVersion()) translatePTRControls(root);
   for (const input of root.querySelectorAll('input[placeholder="Name"], input[placeholder="Search"]')) {
     input.placeholder = input.placeholder === "Name" ? "Nombre" : "Buscar";
   }
@@ -605,17 +617,6 @@ function moveTooltip(original) {
 const menuRoots = new WeakSet();
 
 function translateActorMoveControls(root, app) {
-  for (const [cls, [original, verb]] of controlVerbs) {
-    for (const control of root.querySelectorAll(`a.item-control.${cls}[title]`)) {
-      const title = control.title;
-      if (!title.startsWith(original + " ")) continue;
-      if (cls === "item-to-chat" && /^Send (?:[A-Za-z]+ )?to chat$/i.test(title)) {
-        control.title = verb;
-      } else if (embeddedItemLabels.has(title.slice(original.length + 1).toLowerCase())) {
-        control.title = verb + " " + embeddedItemLabels.get(title.slice(original.length + 1).toLowerCase());
-      }
-    }
-  }
   for (const label of root.querySelectorAll(
     ".move-list .move-tags > .tag > span, .tab.moves li.item > .item-name > span.readable"
   )) {
@@ -666,6 +667,7 @@ function localizeRenderedMoveSheet(app, html) {
     || !root.querySelector('.details label[for="system.damageBase"], .details label[for="system.ac"]')) return;
 
   translateTabs(root, staticTabs);
+  translatePTRControls(root);
   translateMoveSheet(root, app);
 
   // The inner form can be rendered before the outer window is attached.
@@ -708,3 +710,127 @@ function translateMoveSheet(root, app) {
     }
   }
 }
+
+const controlAttributes = ["title", "data-tooltip", "aria-label"];
+const actionButtons = [
+  ["button.use", "Use", "Usar"],
+  ["button", "Apply Capture", "Aplicar captura"],
+  ["button", "Contested-Check", "Tirada enfrentada"],
+  ["button", "Contested Check", "Tirada enfrentada"]
+];
+
+function controlLabel(element, original) {
+  if (original === "Settings" && element.getAttribute("data-setting") === "columns") {
+    return "Configurar columnas";
+  }
+  if (original.startsWith("PTU.NpcQuickBuild.")) {
+    const translated = game.i18n.localize(original);
+    if (translated !== original) return translated;
+  }
+  const fixed = controlTitles.get(original);
+  if (fixed) return fixed;
+  for (const [cls, [verb, translation]] of controlVerbs) {
+    if (!element.classList.contains(cls) || !original.startsWith(verb + " ")) continue;
+    if (cls === "item-to-chat" && /^Send (?:[a-z]+ )?to chat$/i.test(original)) return translation;
+    const noun = embeddedItemLabels.get(original.slice(verb.length + 1).toLowerCase());
+    if (noun) return translation + " " + noun;
+  }
+
+  // Translate the action phrase while retaining the document name verbatim.
+  if (element.matches(".tag.tooltip") && original.startsWith("Granted by ")) {
+    return "Concedido por " + original.slice("Granted by ".length);
+  }
+  if (element.matches("img.dice, .action") && original.startsWith("Roll ")) {
+    return "Tirar " + original.slice("Roll ".length);
+  }
+  const db = original.match(/^Damage Base (\d+)$/);
+  if (db) return game.i18n.localize("ITEM.DamageBase") + " " + db[1];
+}
+
+function translatePTRControls(root) {
+  const selector = [
+    "a.item-control", "a.sluggify", "a.effect-to-chat", "a.effect-delete",
+    "nav.tabs a", "button", "img.dice", ".tag.tooltip", ".action",
+    "input[name='system.boss.bars']", "[title^='PTU.NpcQuickBuild.']"
+  ].join(", ");
+  for (const element of root.querySelectorAll(selector)) {
+    let spokenLabel;
+    for (const attribute of controlAttributes) {
+      const original = element.getAttribute(attribute);
+      if (!original) continue;
+      const translated = controlLabel(element, original.trim());
+      if (!translated) continue;
+      element.setAttribute(attribute, translated);
+      spokenLabel ??= translated;
+    }
+    if (element.classList.contains("tooltipstered")) {
+      const tooltip = globalThis.jQuery?.(element);
+      if (tooltip?.tooltipster) {
+        const current = tooltip.tooltipster("content");
+        if (typeof current === "string") {
+          const translated = controlLabel(element, current.trim());
+          if (translated) {
+            tooltip.tooltipster("content", translated);
+            spokenLabel ??= translated;
+          }
+        }
+      }
+    }
+    if (spokenLabel && element.matches("a.item-control, button")
+      && !element.textContent.trim() && !element.getAttribute("aria-label")) {
+      element.setAttribute("aria-label", spokenLabel);
+    }
+  }
+  translateText(root, actionButtons);
+}
+
+Hooks.on("renderApplicationV2", (app, html) => {
+  if (!isSpanishPTR() || !isTargetVersion()) return;
+  const parts = Object.values(app.constructor?.PARTS ?? {});
+  if (!parts.some(({ template }) => template?.startsWith(templatePrefix))) return;
+  if (html?.querySelectorAll) translatePTRControls(html);
+});
+
+Hooks.on("renderCombatTracker", (app, html) => {
+  if (!isSpanishPTR() || !isTargetVersion()) return;
+  const root = html?.querySelectorAll ? html : html?.[0];
+  if (!root?.querySelectorAll) return;
+  translateText(root, [["button[aria-label='Toggle Acted']", "Toggle Acted", "Marcar o desmarcar como actuado"]]);
+  for (const button of root.querySelectorAll('button[aria-label="Toggle Acted"]')) {
+    button.setAttribute("aria-label", "Marcar o desmarcar como actuado");
+  }
+});
+
+function translateAccuracyPrompt(app, html) {
+  if (!isSpanishPTR() || !isTargetVersion() || app.title !== "Accuracy Modifier") return;
+  const root = html?.querySelectorAll ? html : html?.[0];
+  if (!root?.querySelector('input[name="accuracy-modifier"]')) return;
+  const frame = root.closest?.(".window-app, .application") ?? app.element?.[0] ?? app.element;
+  if (frame?.querySelectorAll) {
+    translateText(frame, [[".window-header .window-title", "Accuracy Modifier", "Modificador de precisión"]]);
+  }
+}
+Hooks.on("renderDialog", translateAccuracyPrompt);
+Hooks.on("renderDialogV2", translateAccuracyPrompt);
+
+const ptrErrorMessages = new Map([
+  ['No folder found for world notes; Please ask your GM to login and not to delete the folder "Actor Notes"',
+    'No se encontró la carpeta de notas. Pide al director de juego que inicie sesión y conserve la carpeta de notas de actores.'],
+  ["Invalid file type. Please select a PTU Party file.", "Tipo de archivo incorrecto. Selecciona un archivo de equipo de PTR."],
+  ["Please enable at least one species compendium from the Compendium Browser settings.",
+    "Activa al menos un compendio de especies en los ajustes del explorador de compendios."],
+  ["Could not generate the NPC! Check the dev console for more details.",
+    "No se pudo generar el PNJ. Consulta la consola para ver los detalles."],
+  ["Error creating party Pokemon, some automations may not function properly; view console error log for details",
+    "No se pudieron crear todos los Pokémon del equipo. Algunas automatizaciones pueden fallar. Consulta la consola para ver los detalles."]
+]);
+
+Hooks.once("ready", () => {
+  if (!isSpanishPTR() || !isTargetVersion()) return;
+  const notifications = globalThis.ui?.notifications;
+  if (typeof notifications?.error !== "function") return;
+  const error = notifications.error;
+  notifications.error = function (message, ...options) {
+    return error.call(this, isSpanishPTR() ? ptrErrorMessages.get(message) ?? message : message, ...options);
+  };
+});
