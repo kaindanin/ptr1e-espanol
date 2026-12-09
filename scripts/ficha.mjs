@@ -32,14 +32,14 @@ Hooks.on("getApplicationHeaderButtons", (app, buttons) => {
   if (!Array.isArray(buttons)) return;
   let labels;
   if (app.template === partyTemplate && isSpanishPTR()) labels = partyHeaderLabels;
-  else if (isSpeciesSheet(app) || (isSpanishPTR() && isTargetVersion()
-    && app.item?.type === "move" && app.template === templatePrefix + "item/move-sheet.hbs")) {
+  else if (isSpeciesSheet(app) || isPTRMoveSheet(app)) {
     labels = speciesHeaderLabels;
   }
   else if (isActorSheet(app)) labels = headerLabels;
   if (!labels) return;
   for (const button of buttons) {
-    const translation = labels.get(button.class);
+    const translation = labels.get(button.class)
+      ?? (button.class === "to-chat" ? labels.get(".to-chat") : undefined);
     if (translation && button.label === translation[0]) button.label = translation[1];
   }
 });
@@ -318,7 +318,6 @@ Hooks.on("renderApplication", (app, html) => {
   }
   translateText(root, applicationLabels.get(template) ?? []);
   if (app.template === partyTemplate) translatePartySheet(app, root);
-  if (template === "item/move-sheet.hbs" && app.item?.type === "move" && isTargetVersion()) translateMoveSheet(root, app);
   const title = applicationTitles.get(template);
   const frame = app.element?.querySelectorAll ? app.element : app.element?.[0];
   if (title && frame?.querySelectorAll) translateText(frame, [[".window-header .window-title", ...title]]);
@@ -648,8 +647,45 @@ function translateActorMoveControls(root, app) {
   });
 }
 
+function sheetItem(app) {
+  return app.item ?? app.document ?? app.object;
+}
+
+function isPTRMoveSheet(app) {
+  if (!isSpanishPTR() || !isTargetVersion() || sheetItem(app)?.type !== "move") return false;
+  const SheetClass = globalThis.CONFIG?.PTU?.Item?.sheetClasses?.move;
+  return (typeof SheetClass === "function" && app instanceof SheetClass)
+    || /(?:^|\/)systems\/ptu\/static\/templates\/item\/move-sheet\.hbs(?:[?#].*)?$/.test(app.template ?? "");
+}
+
+function localizeRenderedMoveSheet(app, html) {
+  if (!isSpanishPTR() || !isTargetVersion() || sheetItem(app)?.type !== "move") return;
+  const root = html?.querySelectorAll ? html : html?.[0];
+  // Match the PTR move form even when the sheet supplies an alternate template URL.
+  if (!root?.querySelectorAll || !root.querySelector(".overview .move-other-info")
+    || !root.querySelector('.details label[for="system.damageBase"], .details label[for="system.ac"]')) return;
+
+  translateTabs(root, staticTabs);
+  translateMoveSheet(root, app);
+
+  // The inner form can be rendered before the outer window is attached.
+  queueMicrotask(() => {
+    const frame = root.closest?.(".window-app") ?? app.element?.[0] ?? app.element;
+    if (!frame?.querySelectorAll) return;
+    const control = '.window-header :is(.header-button, .header-control):is(.to-chat, [class~=".to-chat"])';
+    translateText(frame, [[control + ", " + control + " > span", "Send to Chat", "Enviar al chat"]]);
+    for (const button of frame.querySelectorAll(control)) {
+      for (const attribute of ["title", "aria-label", "data-tooltip"]) {
+        if (button.getAttribute(attribute) === "Send to Chat") button.setAttribute(attribute, "Enviar al chat");
+      }
+    }
+  });
+}
+
+Hooks.on("renderPTUMoveSheet", localizeRenderedMoveSheet);
+Hooks.on("renderItemSheet", localizeRenderedMoveSheet);
+
 function translateMoveSheet(root, app) {
-  translateHeader(app, speciesHeaderLabels);
   const origin = root.querySelector('.origin-box input[placeholder="Origin"]');
   if (origin) origin.placeholder = "Origen";
   translateText(root, [
@@ -658,7 +694,7 @@ function translateMoveSheet(root, app) {
       [".move-other-info > span", text, game.i18n.localize("ITEM." + key)]),
     ['.details label[for="system.damageBase"]', "DB", game.i18n.localize("ITEM.DamageBase")]
   ]);
-  const type = String(app.item.system.type).toLowerCase();
+  const type = String(sheetItem(app).system?.type).toLowerCase();
   if (type !== "untyped" && type !== "null") return;
   const banner = root.querySelector(".overview .move-type > .type-select");
   if (banner) {
