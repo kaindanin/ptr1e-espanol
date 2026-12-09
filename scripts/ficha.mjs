@@ -1216,7 +1216,7 @@ function localizeHabitatTitle(root, selector, table, translation) {
   if (label && label !== table.name) translateText(root, [[selector, table.name, label]]);
 }
 
-Hooks.on("renderRollTableDirectory", (app, html) => {
+function localizeHabitatDirectory(html) {
   const root = html?.querySelectorAll ? html : html?.[0];
   if (!isSpanishPTR() || !isTargetVersion() || !root?.querySelectorAll) return;
   for (const row of root.querySelectorAll(".directory-item.document[data-entry-id], .directory-item.document[data-document-id]")) {
@@ -1225,6 +1225,17 @@ Hooks.on("renderRollTableDirectory", (app, html) => {
     if (translation) localizeHabitatTitle(row,
       ".entry-name, .entry-name > a, .document-name, .document-name > a", table, translation);
   }
+}
+
+Hooks.on("renderRollTableDirectory", (app, html) => localizeHabitatDirectory(html));
+Hooks.on("renderApplicationV2", (app, html) => {
+  const root = html?.querySelectorAll ? html : html?.[0];
+  const directory = root?.matches?.("#tables.tables-sidebar") ? root : root?.querySelector?.("#tables.tables-sidebar");
+  if (directory) localizeHabitatDirectory(directory);
+});
+Hooks.on("babele.ready", () => {
+  const directory = document.querySelector("#tables.tables-sidebar");
+  if (directory) localizeHabitatDirectory(directory);
 });
 
 function localizeHabitatSheet(app, html) {
@@ -1234,7 +1245,15 @@ function localizeHabitatSheet(app, html) {
   if (!translated || !root?.querySelectorAll) return;
 
   const frame = root.closest?.(".window-app, .application") ?? app.element?.[0] ?? app.element;
-  if (frame?.querySelectorAll) localizeHabitatTitle(frame, ".window-header .window-title", table, translated);
+  if (frame?.querySelectorAll && translated.originalTitle) {
+    localizeHabitatTitle(frame, ".sheet-header > h1", table, translated);
+    const label = habitatPlainLabel(translated.entry.name);
+    const title = frame.querySelector(".window-header .window-title");
+    const suffix = ": " + table.name;
+    if (label && label !== table.name && title?.textContent.endsWith(suffix)) {
+      title.textContent = title.textContent.slice(0, -table.name.length) + label;
+    }
+  }
 
   for (const row of root.querySelectorAll("[data-result-id], .table-result[data-id], .table-result[data-entry-id]")) {
     const id = row.dataset.resultId ?? row.dataset.id ?? row.dataset.entryId;
