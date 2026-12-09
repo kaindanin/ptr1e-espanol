@@ -7,7 +7,9 @@ const headerLabels = new Map([
   ["dex-screen", ["Dex", "Pokédex"]],
   ["party-screen", ["Party", "Equipo"]],
   ["training-screen", ["Training", "Entrenamiento"]],
-  ["heal-character", ["Heal", "Curar"]]
+  ["heal-character", ["Heal", "Curar"]],
+  ["open-notes", ["Notes", "Notas"]],
+  ["configure-creature", ["Configure", "Configurar"]]
 ]);
 
 const health = [
@@ -29,7 +31,8 @@ function isActorSheet(app) {
 Hooks.on("getApplicationHeaderButtons", (app, buttons) => {
   if (!Array.isArray(buttons)) return;
   let labels;
-  if (isSpeciesSheet(app)) labels = speciesHeaderLabels;
+  if (app.template === partyTemplate && isSpanishPTR()) labels = partyHeaderLabels;
+  else if (isSpeciesSheet(app)) labels = speciesHeaderLabels;
   else if (isActorSheet(app)) labels = headerLabels;
   if (!labels) return;
   for (const button of buttons) {
@@ -42,7 +45,10 @@ Hooks.on("renderActorSheet", (app, html) => {
   if (!isActorSheet(app)) return;
   const root = html?.querySelectorAll ? html : html?.[0];
   if (!root?.querySelectorAll) return;
-  if (app.actor.type === "character") translateTrainerSheet(root);
+  if (app.actor.type === "character") {
+    translateTrainerSheet(root);
+    translateTrainerDetails(root);
+  }
   translateHeader(app, headerLabels);
   for (const box of root.querySelectorAll(".swsh-box")) {
     const body = box.querySelector(":scope > .swsh-body");
@@ -307,6 +313,7 @@ Hooks.on("renderApplication", (app, html) => {
     input.placeholder = input.placeholder === "Name" ? "Nombre" : "Buscar";
   }
   translateText(root, applicationLabels.get(template) ?? []);
+  if (app.template === partyTemplate) translatePartySheet(app, root);
   const title = applicationTitles.get(template);
   const frame = app.element?.querySelectorAll ? app.element : app.element?.[0];
   if (title && frame?.querySelectorAll) translateText(frame, [[".window-header .window-title", ...title]]);
@@ -343,3 +350,151 @@ const applicationLabels = new Map([
   ["chat/check/check-modifiers-dialog.hbs", rollLabels],
   ["chat/damage/damage-modifiers-dialog.hbs", rollLabels]
 ]);
+
+const partyTemplate = templatePrefix + "apps/party-sheet.hbs";
+const partyHeaderLabels = new Map([["party-download", ["Download Party", "Descargar equipo"]]]);
+
+const statLabels = [
+  ["hp", "PS"], ["atk", "ATQ"], ["def", "DEF"], ["spatk", "ATQ ESP"],
+  ["spdef", "DEF ESP"], ["spd", "VEL"]
+];
+
+function translateTrainerDetails(root) {
+  translateText(root, [
+    [".item-list-header .item-amount > h4", "Slots used:", "Espacios usados:"],
+    [".swsh-header > h3, .swsh-header > b", "HP Guidelines", "Referencias de PS"],
+    ['.hp-guidelines label[for="1/10th"]', "Tick", "Fracción de PS"],
+    ...["1/16", "1/10", "1/8", "3/10", "1/4"].map(fraction =>
+      [`.hp-guidelines label[for="${fraction}th"]`, fraction + "th", fraction]),
+    ...statLabels.flatMap(([key, label]) => {
+      const selector = `.stats.key label[for="system.stats.${key}.value"]`;
+      return [[selector, key, label], [selector, key.toUpperCase(), label]];
+    })
+  ]);
+  for (const option of root.querySelectorAll('select[name^="system.background."] option')) {
+    // HTML options must have an explicit value before their text is changed.
+    if (!option.hasAttribute("value") || !/^[a-z]+(?:Ed)?$/.test(option.value)) continue;
+    const key = `PTU.Skills.${option.value}`;
+    const label = game.i18n.localize(key);
+    if (label !== key) option.textContent = label;
+  }
+  for (const element of root.querySelectorAll('.tab[data-tab="contests"] .header-item.item')) {
+    const original = element.textContent.trim();
+    if (!["Cool", "Tough", "Beauty", "Smart", "Cute"].includes(original)) continue;
+    element.textContent = game.i18n.localize(`PTU.Contests.${original}`);
+  }
+
+  const struggleHeading = game.i18n.localize("ITEM.TypeStrugglePlural");
+  for (const heading of root.querySelectorAll('.tab[data-tab="moves"] .item-list-header')) {
+    if (heading.querySelector("h3.title")?.textContent.trim() !== struggleHeading) continue;
+    const list = heading.nextElementSibling;
+    if (!list?.matches("ol.move-list")) continue;
+    for (const name of list.querySelectorAll(":scope > li .move-info > .item-name > h4")) {
+      if (/^Struggle \([^)]+\)$/.test(name.textContent.trim())) {
+        name.textContent = name.textContent.replace("Struggle", "Forcejeo");
+      }
+    }
+    for (const chip of list.querySelectorAll(":scope > li .move-tags > .tag > span")) {
+      const original = chip.textContent.trim();
+      const translation = struggleChips.get(original);
+      if (translation) chip.textContent = translation;
+      else if (/^AC: \d+$/.test(original)) chip.textContent = original.replace("AC:", "CP:");
+      else if (/^Range \d+$/.test(original)) chip.textContent = original.replace("Range", "Alcance");
+      // DB is also the label in the official Spanish dictionary.
+    }
+    for (const control of list.querySelectorAll(".move-tags > .tag[title], .move-tags > .tag > img[title]")) {
+      const translation = struggleChips.get(control.title);
+      if (translation) control.title = translation;
+      else if (/^AC: \d+$/.test(control.title)) control.title = control.title.replace("AC:", "CP:");
+    }
+  }
+}
+
+const struggleChips = new Map([
+  ["Physical", "Físico"], ["Special", "Especial"], ["At-Will", "A voluntad"],
+  ["Melee", "Cuerpo a cuerpo"], ["1 Target", "1 objetivo"]
+]);
+
+function translatePartySheet(app, root) {
+  translateHeader(app, partyHeaderLabels);
+  for (const box of root.querySelectorAll(".party-list.droppable[data-party-status]")) {
+    const [original, label] = partyGroups.get(box.dataset.partyStatus) ?? [];
+    if (!label || !box.previousElementSibling?.matches("h3")) continue;
+    translateText(box.parentElement, [[":scope > h3", original, label]]);
+  }
+  for (const element of root.querySelectorAll(".party-item .labels > small, h3 > span")) {
+    for (const node of element.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE) continue;
+      node.textContent = node.textContent.replace(/^\s*Level: (?=\d)/, "Nivel: ")
+        .replace(/^\s*Average Level: (?=\d)/, "Nivel medio: ");
+    }
+  }
+}
+
+const partyGroups = new Map([
+  ["party", ["Party", "Equipo"]], ["boxed", ["Boxed", "En caja"]],
+  ["available", ["Available", "Disponibles"]]
+]);
+
+const directoryButtons = [
+  ["#actors .ptu-button-row button.import-party", "Import Party", "Importar equipo"],
+  ["#actors .ptu-button-row button.mass-generator", "Pkmn Generator", "Generador Pokémon"],
+  ["#actors .ptu-button-row button.quick-build", "NPC Quick Build", "Creación rápida de PNJ"],
+  ["#actors .ptu-button-row button.pokemon-training", "Pokemon Training", "Entrenamiento Pokémon"],
+  ["#items .directory-header button.mass-import", "Mass Import", "Importación masiva"],
+  [".compendium-sidebar .directory-footer button.compendium-browser-btn",
+    "Compendium Browser", "Explorador de compendios"]
+];
+
+const knownPartyFolders = new Map();
+
+function folderDisplayName(folder) {
+  if (folder?.type === "JournalEntry" && folder.name === "Actor Notes"
+    && folder.id === game.settings.get("ptu", "worldNotesFolder")) return "Notas de actores";
+  if (folder?.type !== "Actor" || !["Party", "Box"].includes(folder.name) || !folder.folder?.id) return;
+
+  // 4.4.3 has no provenance flag on folders. Use the trainer and boxed flags
+  // on Pokémon, plus the shared parent folder, to identify folders used by PTR.
+  const trainer = folder.contents?.some(actor => {
+    const state = actor.flags?.ptu?.party;
+    if (actor.type !== "pokemon" || !state?.trainer || Boolean(state.boxed) !== (folder.name === "Box")) return false;
+    const owner = game.actors.get(state.trainer);
+    return owner?.type === "character" && owner.folder?.id === folder.folder.id;
+  });
+  if (trainer) knownPartyFolders.set(folder.id, folder.name);
+  if (knownPartyFolders.get(folder.id) === folder.name) return folder.name === "Box" ? "Caja" : "Equipo";
+}
+
+function translateDirectoryFolders(root) {
+  for (const row of root.querySelectorAll(".directory-item.folder[data-entry-id], .directory-item.folder[data-folder-id]")) {
+    const id = row.dataset.entryId ?? row.dataset.folderId;
+    const folder = game.folders.get(id);
+    const label = folderDisplayName(folder);
+    if (label) translateText(row, [[":scope > .folder-header .folder-name", folder.name, label]]);
+  }
+}
+
+Hooks.on("renderAbstractSidebarTab", (app, html) => {
+  if (!isSpanishPTR()) return;
+  // The system appends its buttons in another listener for this same event.
+  queueMicrotask(() => {
+    const sidebar = document.querySelector("#sidebar");
+    if (sidebar) translateText(sidebar, directoryButtons);
+    const root = html?.querySelectorAll ? html : html?.[0];
+    if (root?.querySelectorAll) translateDirectoryFolders(root);
+    if (sidebar && sidebar !== root) translateDirectoryFolders(sidebar);
+  });
+});
+
+Hooks.on("renderDialog", (app, html) => {
+  if (!isSpanishPTR() || app.title !== "Overwrite Party") return;
+  const root = html?.querySelectorAll ? html : html?.[0];
+  if (!root?.querySelectorAll) return;
+  const message = "It appears you're trying to import a party that already exists. Would you like to overwrite it?";
+  const content = root.querySelector(".dialog-content");
+  if (content?.textContent.trim() !== message) return;
+  translateText(root, [[".dialog-content, .dialog-content > p", message,
+    "Ya existe un equipo con esos datos. ¿Quieres sobrescribirlo?"]]);
+  const frame = app.element?.querySelectorAll ? app.element : app.element?.[0];
+  if (frame?.querySelectorAll) translateText(frame, [[".window-header .window-title", "Overwrite Party", "Sobrescribir equipo"]]);
+});
