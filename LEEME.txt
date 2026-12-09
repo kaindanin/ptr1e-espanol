@@ -1,4 +1,4 @@
-PTR 1e: etiquetas en español | Beta 0.2.0-beta.8
+PTR 1e: etiquetas en español | Beta 0.2.0-beta.9
 
 Para Foundry v13, pensado para la build 13.348 y PTR 1e 4.4.3.
 No requiere Babele. No sustituye ninguna carpeta de sistemas.
@@ -115,3 +115,14 @@ texto dinámico sin clave o procedencia estable. Hábitats va por separado.
 Prueba pendiente en instancia aislada de Foundry 13.348: alternar Equipar
 y Automatización, revisar ambas variantes de cada ficha y abrir los
 controles en modo editable y bloqueado.
+
+Beta.9 — Tablas oficiales de hábitat importadas
+La procedencia de la tabla debe apuntar a ptu.habitats. Los nombres se
+comparan con huellas de las 25 tablas y 1937 resultados originales de
+PTR 4.4.3 (FNV-1a de 64 bits, UTF-8, campos separados por NUL). Después
+se consulta la traducción de Babele por ID, sin copiar sus archivos.
+Las huellas funcionan también en HTTP. Los rótulos se aplican al
+directorio y a la hoja. Los campos editables, los enlaces, los nombres
+personalizados, las fórmulas y los rangos conservan sus valores.
+Chat fuera de esta beta: no se ha confirmado un identificador de fila
+y procedencia que sirvan también para tiradas recursivas.
