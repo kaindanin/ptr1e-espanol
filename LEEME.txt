@@ -1,4 +1,4 @@
-PTR 1e: etiquetas en español | Beta 0.2.0-beta.5
+PTR 1e: etiquetas en español | Beta 0.2.0-beta.6
 
 Para Foundry v13, pensado para la build 13.348 y PTR 1e 4.4.3.
 No requiere Babele. No sustituye ninguna carpeta de sistemas.
@@ -68,3 +68,19 @@ Beta.5 — Caja y Equipo vacíos
   espera a que aparezcan Caja y Equipo y vuelve a abrir Equipo. Comprueba
   que conserva las dos carpetas y que siguen disponibles Notas y los
   nombres de carpetas manuales ajenas a ese entrenador.
+
+Beta.6 — Añadir y fichas de movimiento
+- Añadir desde las fichas oficiales de Entrenador y Pokémon crea documentos
+  incorporados con un nombre español. PTR conserva el tipo, los datos iniciales
+  y su llamada de creación original. PTR 4.4.3 no numera esta ruta.
+- Las importaciones, los duplicados, los documentos existentes y los nombres
+  que añade el usuario en diálogos de Foundry quedan fuera. Los formularios de
+  Nueva regla y de modificadores de tirada usan sus claves existentes y no
+  generan documentos incorporados. PTR no admite el botón de efecto de Foundry
+  en la ruta de objetos (ActiveEffect); el módulo conserva ese comportamiento.
+- Se traducen los botones, chips y tooltips identificados en listas de
+  movimientos y las etiquetas de la ficha individual. El banner sin tipo
+  muestra texto sin modificar el tipo ni copiar la imagen. Los textos
+  personalizados y las variantes de alcance que no se reconocen se conservan.
+- Los Ajustes del entrenador usan las abreviaturas de la tabla principal y
+  encabezados más cortos. Se conservan Caja, Equipo y los enlaces de Absol.
