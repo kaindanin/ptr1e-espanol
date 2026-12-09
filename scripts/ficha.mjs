@@ -32,7 +32,10 @@ Hooks.on("getApplicationHeaderButtons", (app, buttons) => {
   if (!Array.isArray(buttons)) return;
   let labels;
   if (app.template === partyTemplate && isSpanishPTR()) labels = partyHeaderLabels;
-  else if (isSpeciesSheet(app)) labels = speciesHeaderLabels;
+  else if (isSpeciesSheet(app) || (isSpanishPTR() && isTargetVersion()
+    && app.item?.type === "move" && app.template === templatePrefix + "item/move-sheet.hbs")) {
+    labels = speciesHeaderLabels;
+  }
   else if (isActorSheet(app)) labels = headerLabels;
   if (!labels) return;
   for (const button of buttons) {
@@ -50,6 +53,7 @@ Hooks.on("renderActorSheet", (app, html) => {
     translateTrainerDetails(root);
   }
   translateHeader(app, headerLabels);
+  if (isTargetVersion()) translateActorMoveControls(root, app);
   for (const box of root.querySelectorAll(".swsh-box")) {
     const body = box.querySelector(":scope > .swsh-body");
     if (!body) continue;
@@ -314,6 +318,7 @@ Hooks.on("renderApplication", (app, html) => {
   }
   translateText(root, applicationLabels.get(template) ?? []);
   if (app.template === partyTemplate) translatePartySheet(app, root);
+  if (template === "item/move-sheet.hbs" && app.item?.type === "move" && isTargetVersion()) translateMoveSheet(root, app);
   const title = applicationTitles.get(template);
   const frame = app.element?.querySelectorAll ? app.element : app.element?.[0];
   if (title && frame?.querySelectorAll) translateText(frame, [[".window-header .window-title", ...title]]);
@@ -367,7 +372,7 @@ function translateTrainerDetails(root) {
     ...["1/16", "1/10", "1/8", "3/10", "1/4"].map(fraction =>
       [`.hp-guidelines label[for="${fraction}th"]`, fraction + "th", fraction]),
     ...statLabels.flatMap(([key, label]) => {
-      const selector = `.stats.key label[for="system.stats.${key}.value"]`;
+      const selector = `.stats.key label[for="system.stats.${key}.value"], .stats.key label[for="system.stats.${key}.base"]`;
       return [[selector, key, label], [selector, key.toUpperCase(), label]];
     })
   ]);
@@ -394,34 +399,11 @@ function translateTrainerDetails(root) {
         name.textContent = name.textContent.replace("Struggle", "Forcejeo");
       }
     }
-    for (const chip of list.querySelectorAll(":scope > li .move-tags > .tag > span")) {
-      const original = chip.textContent.trim();
-      const translation = struggleChips.get(original);
-      if (translation) chip.textContent = translation;
-      else if (/^AC: \d+$/.test(original)) {
-        chip.textContent = original.replace("AC", game.i18n.localize("ITEM.AC"));
-      }
-      else if (/^Range \d+$/.test(original)) chip.textContent = original.replace("Range", "Alcance");
-      else if (/^DB: \d+$/.test(original)) {
-        chip.textContent = original.replace("DB", game.i18n.localize("ITEM.DamageBase"));
-      }
-    }
-    for (const control of list.querySelectorAll(".move-tags > .tag[title], .move-tags > .tag > img[title]")) {
-      const translation = struggleChips.get(control.title);
-      if (translation) control.title = translation;
-      else if (/^AC: \d+$/.test(control.title)) {
-        control.title = control.title.replace("AC", game.i18n.localize("ITEM.AC"));
-      } else if (/^DB: \d+(?: |$)/.test(control.title)) {
-        control.title = control.title.replace("DB", game.i18n.localize("ITEM.DamageBase"));
-      }
-    }
+
   }
 }
 
-const struggleChips = new Map([
-  ["Physical", "Físico"], ["Special", "Especial"], ["At-Will", "A voluntad"],
-  ["Melee", "Cuerpo a cuerpo"], ["1 Target", "1 objetivo"]
-]);
+
 
 function translatePartySheet(app, root) {
   translateHeader(app, partyHeaderLabels);
@@ -524,3 +506,169 @@ Hooks.on("renderDialog", (app, html) => {
   const frame = app.element?.querySelectorAll ? app.element : app.element?.[0];
   if (frame?.querySelectorAll) translateText(frame, [[".window-header .window-title", "Overwrite Party", "Sobrescribir equipo"]]);
 });
+
+function isTargetVersion() {
+  return game.system.version === "4.4.3";
+}
+
+const embeddedItemLabels = new Map([
+  ["move", "movimiento"], ["feat", "rasgo"], ["edge", "umbral"],
+  ["item", "objeto"], ["capability", "capacidad"], ["ability", "habilidad"],
+  ["pokeedge", "umbral Pokémon"], ["effect", "efecto"], ["condition", "condición"],
+  ["reference", "referencia"], ["spiritaction", "acción de espíritu"],
+  ["contestmove", "movimiento de concurso"], ["dexentry", "entrada de la Pokédex"]
+]);
+const feminineTypes = new Set(["capability", "ability", "condition", "reference", "spiritaction", "dexentry"]);
+
+Hooks.once("ready", () => {
+  if (!isSpanishPTR() || !isTargetVersion()) return;
+  const classes = CONFIG.PTU?.Actor?.sheetClasses;
+  for (const type of ["character", "pokemon"]) {
+    const prototype = classes?.[type]?.prototype;
+    const create = prototype?._onItemCreate;
+    if (typeof create !== "function") continue;
+    prototype._onItemCreate = function (event) {
+      const itemType = event.currentTarget?.dataset.type;
+      const noun = embeddedItemLabels.get(itemType);
+      if (!isActorSheet(this) || !noun || !event.currentTarget?.matches(".item-create")) {
+        return create.call(this, event);
+      }
+      const actor = this.actor;
+      const expected = "New " + game.i18n.localize(`TYPES.Item.${itemType}`);
+      const name = (feminineTypes.has(itemType) ? "Nueva " : "Nuevo ") + noun;
+      // The official 4.4.3 method only uses the actor's createEmbeddedDocuments.
+      // Give this single click a receiver with the same creation call and a localized name.
+      const receiver = Object.create(this);
+      Object.defineProperty(receiver, "actor", { value: {
+        createEmbeddedDocuments(documentName, data, ...options) {
+          const [item] = data;
+          if (documentName === "Item" && data.length === 1 && item.type === itemType && item.name === expected) {
+            data = [{ ...item, name }];
+          }
+          return actor.createEmbeddedDocuments(documentName, data, ...options);
+        }
+      } });
+      return create.call(receiver, event);
+    };
+  }
+});
+
+const controlVerbs = new Map([
+  ["item-create", ["Add", "Añadir"]], ["item-edit", ["Edit", "Editar"]],
+  ["item-delete", ["Delete", "Eliminar"]], ["item-to-chat", ["Send", "Enviar al chat"]]
+]);
+
+const moveWords = new Map([
+  ["Physical", "Físico"], ["Special", "Especial"], ["Status", "Estado"],
+  ["At-Will", "A voluntad"], ["Melee", "Cuerpo a cuerpo"], ["Self", "Propio"],
+  ["Burst", "Estallido"], ["Blast", "Explosión"], ["Cone", "Cono"],
+  ["Line", "Línea"], ["Close Blast", "Explosión cercana"], ["Ranged Blast", "Explosión a distancia"],
+  ["Untyped", "Sin tipo"], ["Priority", "Prioridad"]
+]);
+
+const moveTypes = new Set([
+  "Normal", "Fighting", "Flying", "Poison", "Ground", "Rock", "Bug", "Ghost", "Steel",
+  "Fire", "Water", "Grass", "Electric", "Psychic", "Ice", "Dragon", "Dark", "Fairy", "Nuclear", "Shadow"
+]);
+
+function moveDisplay(original) {
+  return original.split(/(,\s*)/).map(part => {
+    const term = part.trim();
+    const word = moveWords.get(term);
+    if (word) return part.replace(term, word);
+    if (/^\d+ Targets?$/i.test(term)) return part.replace(/Targets?/i, term.startsWith("1 ") ? "objetivo" : "objetivos");
+    if (/^Range \d+$/i.test(term)) return part.replace(/Range/i, game.i18n.localize("ITEM.Range"));
+    if (/^DB: \d+/.test(term)) return part.replace("DB:", game.i18n.localize("ITEM.DamageBase") + ":");
+    if (/^AC: \d+/.test(term)) return part.replace("AC:", game.i18n.localize("ITEM.AC") + ":");
+    const frequency = term.match(/^(?:(\d+)x )?(Scene|Daily|S|D)(?: x(\d+))?$/i);
+    if (frequency) {
+      const amount = frequency[1] ?? frequency[3] ?? "1";
+      return part.replace(term, amount + "× por " + (/^(Scene|S)$/i.test(frequency[2]) ? "escena" : "día"));
+    }
+    if (term === "EOT") return part.replace(term, "Cada dos turnos");
+    const typeName = moveTypes.has(term) && game.i18n.localize("PTU.Type." + term.toLowerCase());
+    if (typeName && !typeName.startsWith("PTU.Type.")) return part.replace(term, typeName);
+    return part;
+  }).join("");
+}
+
+function moveTooltip(original) {
+  const target = original.match(/^This move can target (\d+) targets? at once\.?$/);
+  if (target) return `Este movimiento puede alcanzar ${target[1]} ${target[1] === "1" ? "objetivo" : "objetivos"} a la vez.`;
+  const range = original.match(/^The range of the move is (\d+)m\.$/);
+  if (range) return `El alcance del movimiento es de ${range[1]} m.`;
+  const damage = original.match(/^This move has a Damage Base of (\d+) \((.*)\)\.$/);
+  if (damage) return `Este movimiento tiene un daño base de ${damage[1]} (${damage[2]}).`;
+  if (original === "This move has Priority") return "Este movimiento tiene prioridad.";
+  return moveDisplay(original);
+}
+
+const menuRoots = new WeakSet();
+
+function translateActorMoveControls(root, app) {
+  for (const [cls, [original, verb]] of controlVerbs) {
+    for (const control of root.querySelectorAll(`a.item-control.${cls}[title]`)) {
+      const title = control.title;
+      if (!title.startsWith(original + " ")) continue;
+      if (cls === "item-to-chat" && /^Send (?:[A-Za-z]+ )?to chat$/i.test(title)) {
+        control.title = verb;
+      } else if (embeddedItemLabels.has(title.slice(original.length + 1).toLowerCase())) {
+        control.title = verb + " " + embeddedItemLabels.get(title.slice(original.length + 1).toLowerCase());
+      }
+    }
+  }
+  for (const label of root.querySelectorAll(
+    ".move-list .move-tags > .tag > span, .tab.moves li.item > .item-name > span.readable"
+  )) {
+    const text = label.textContent;
+    const translated = moveDisplay(text);
+    if (translated !== text) label.textContent = translated;
+  }
+  for (const element of root.querySelectorAll(".move-list .move-tags > .tag, .move-list .move-tags > .tag > img[title]")) {
+    if (element.title) element.title = moveTooltip(element.title);
+    const tooltip = globalThis.jQuery?.(element);
+    if (element.classList.contains("tooltipstered") && tooltip?.tooltipster) {
+      const current = tooltip.tooltipster("content");
+      if (typeof current !== "string") continue;
+      const translated = moveTooltip(current);
+      if (current !== translated) tooltip.tooltipster("content", translated);
+    }
+  }
+  if (app.actor.type !== "pokemon" || menuRoots.has(root)) return;
+  menuRoots.add(root);
+  root.addEventListener("contextmenu", event => {
+    const row = event.target.closest(".move-item");
+    if (!row) return;
+    queueMicrotask(() => translateText(row, [
+      ["#context-menu .context-item", "Edit", "Editar"],
+      ["#context-menu .context-item", "Delete", "Eliminar"],
+      ["#context-menu .context-item", "Send to Chat", "Enviar al chat"],
+      ["#context-menu .context-item", "Roll", "Tirar"]
+    ]));
+  });
+}
+
+function translateMoveSheet(root, app) {
+  translateHeader(app, speciesHeaderLabels);
+  const origin = root.querySelector('.origin-box input[placeholder="Origin"]');
+  if (origin) origin.placeholder = "Origen";
+  translateText(root, [
+    ...[["AC", "AC"], ["FREQ", "Frequency"], ["RANGE", "Range"], ["DB", "DamageBase"],
+      ["CONTEST", "ContestType"], ["KEYWORDS", "Keywords"]].map(([text, key]) =>
+      [".move-other-info > span", text, game.i18n.localize("ITEM." + key)]),
+    ['.details label[for="system.damageBase"]', "DB", game.i18n.localize("ITEM.DamageBase")]
+  ]);
+  const type = String(app.item.system.type).toLowerCase();
+  if (type !== "untyped" && type !== "null") return;
+  const banner = root.querySelector(".overview .move-type > .type-select");
+  if (banner) {
+    banner.style.backgroundImage = "none";
+    banner.textContent = "Sin tipo";
+  }
+  const select = root.querySelector('.details select[data-target="system.type"]');
+  if (select) {
+    for (const option of select.options) {
+      if (option.hasAttribute("value") && ["Untyped", "null"].includes(option.value)) option.textContent = "Sin tipo";
+    }
+  }
+}
