@@ -1,5 +1,19 @@
 {
   "PTU": {
     "LevelMiscExp": "EXP adicional"
+  },
+  "ITEM": {
+    "Keywords": "Palabras clave",
+    "StackSlugs": "Acumular slugs"
+  },
+  "RULES": {
+    "Types": {
+      "ApplyEffect": "Aplicar efecto"
+    }
+  },
+  "TYPES": {
+    "Item": {
+      "conditionPlural": "Condiciones"
+    }
   }
 }
