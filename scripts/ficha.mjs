@@ -43,6 +43,7 @@ Hooks.on("renderActorSheet", (app, html) => {
   const root = html?.querySelectorAll ? html : html?.[0];
   if (!root?.querySelectorAll) return;
   if (app.actor.type === "character") translateTrainerSheet(root);
+  translateHeader(app, headerLabels);
   for (const box of root.querySelectorAll(".swsh-box")) {
     const body = box.querySelector(":scope > .swsh-body");
     if (!body) continue;
@@ -133,6 +134,13 @@ function translateTabs(root, tabs) {
   for (const [tab, original, translation] of tabs) {
     for (const link of root.querySelectorAll(`nav.tabs a[data-tab="${tab}"]`)) {
       if (link.title === original) link.title = translation;
+      if (link.dataset.tooltip === original) link.dataset.tooltip = translation;
+      // PTR initializes Tooltipster in activateListeners before the render hook.
+      const tooltip = globalThis.jQuery?.(link);
+      if (link.classList.contains("tooltipstered") && tooltip?.tooltipster
+        && tooltip.tooltipster("content") === original) {
+        tooltip.tooltipster("content", translation);
+      }
     }
   }
 }
@@ -173,9 +181,15 @@ function translateTrainerSheet(root) {
     ["effects", "Effects", "Efectos"]
   ]);
   const itemPrefix = game.i18n.localize("ITEM.TypeItemPlural") + ": ";
+  const categoryHeadings = '.tab[data-tab="inventory"] .item-list-header > h3.title';
+  translateText(root, [...inventoryCategories].flatMap(([original, translation]) => [
+    [categoryHeadings, itemPrefix + original, translation],
+    [categoryHeadings, original, translation]
+  ]));
   translateText(root, [
-    ['.tab[data-tab="inventory"] .item-list-header > h3.title', itemPrefix + "Equipment", itemPrefix + "Equipamiento"],
-    ['.tab[data-tab="inventory"] .item-list-header > h3.title', itemPrefix + "Key", itemPrefix + "Objetos clave"]
+    ['.tab[data-tab="inventory"] b[for="totalwealth"]', "Total Worth", "Valor total"],
+    ['.tab[data-tab="inventory"] h3[for="totalwealth"]',
+      "Total Wealth (Including Cost of Items)", "Patrimonio total (incluye el valor de los objetos)"]
   ]);
   for (const control of root.querySelectorAll("a.item-control.item-to-chat[title]")) {
     if (/^Send (?:[a-z]+ )?to chat$/i.test(control.title)) control.title = "Enviar al chat";
@@ -194,8 +208,8 @@ Hooks.on("renderInventoryConfigSheet", (app, html) => {
     ['.swsh-box[data-column="one"] > .swsh-header > b', "Left Column", "Columna izquierda"],
     ['.swsh-box[data-column="two"] > .swsh-header > b', "Right Column", "Columna derecha"],
     ['.swsh-box[data-column="available"] > .swsh-header > b', "Available", "Disponibles"],
-    ['li.category[data-category="Equipment"] > .item-name > h4', "Equipment", "Equipamiento"],
-    ['li.category[data-category="Key"] > .item-name > h4', "Key", "Objetos clave"]
+    ...[...inventoryCategories].map(([original, translation]) =>
+      [`li.category[data-category="${original}"] > .item-name > h4`, original, translation])
   ]);
   for (const [selector, label] of [
     [".move-available", "Mover a disponibles"],
@@ -207,3 +221,125 @@ Hooks.on("renderInventoryConfigSheet", (app, html) => {
     }
   }
 });
+
+const inventoryCategories = new Map([
+  ["Equipment", "Equipamiento"],
+  ["Key", "Objetos clave"],
+  ["Pokemon Items", "Objetos Pokémon"],
+  ["Medical", "Medicinas"],
+  ["PokeBalls", "Poké Balls"],
+  ["Misc", "Varios"],
+  ["TMs", "MT"],
+  ["Food", "Comida"],
+  ["Money", "Dinero"]
+]);
+
+function translateHeader(app, labels) {
+  const frame = app.element?.querySelectorAll ? app.element : app.element?.[0];
+  if (!frame?.querySelectorAll) return;
+  for (const [className, [original, translation]] of labels) {
+    const selector = `.window-header .header-button.${className.replace(/^\\./, "")}`;
+    translateText(frame, [[selector, original, translation]]);
+    for (const control of frame.querySelectorAll(selector)) {
+      for (const attribute of ["title", "aria-label", "data-tooltip"]) {
+        if (control.getAttribute(attribute) === original) control.setAttribute(attribute, translation);
+      }
+    }
+  }
+}
+
+const templatePrefix = "systems/ptu/static/templates/";
+const staticTabs = [
+  ["overview", "Overview", "Resumen"], ["origin", "Origin", "Origen"],
+  ["details", "Details", "Detalles"], ["rules", "Rules", "Reglas"],
+  ["stats", "Stats", "Estadísticas"], ["combat", "Combat", "Combate"],
+  ["moves", "Moves", "Movimientos"], ["abilities", "Abilities", "Habilidades"],
+  ["contests", "Contests", "Concursos"], ["effects", "Effects", "Efectos"],
+  ["capabilities", "Capabilities", "Capacidades"], ["extra", "Extra", "Otros"],
+  ["spirit", "Friendship & Spirit", "Amistad y espíritu"]
+];
+const controlTitles = new Map([
+  ["Add move", "Añadir movimiento"], ["Edit move", "Editar movimiento"],
+  ["Delete move", "Eliminar movimiento"], ["Add Effect", "Añadir efecto"],
+  ["Send Effect to chat", "Enviar efecto al chat"], ["Delete Effect", "Eliminar efecto"],
+  ["Enable Automation", "Activar automatización"], ["Disable Automation", "Desactivar automatización"],
+  ["Equip Item", "Equipar objeto"], ["Unequip Item", "Desequipar objeto"],
+  ["Collapse sub-items", "Contraer objetos secundarios"],
+  ["Copy to clipboard", "Copiar al portapapeles"],
+  ["(Re)generate Slug", "Regenerar slug"], ["Delete Rule", "Eliminar regla"],
+  ["Delete Evolution Item", "Eliminar objeto de evolución"],
+  ["Sort Name", "Ordenar por nombre"], ["Sort Id", "Ordenar por ID"],
+  ["Hide Unknown", "Ocultar desconocidos"], ["Hide Seen", "Ocultar vistos"],
+  ["Hide Owned", "Ocultar capturados"]
+]);
+const applicationTitles = new Map([
+  ["config/inventory-config-sheet.hbs", ["Inventory Configuration", "Configuración de inventario"]],
+  ["apps/level-up-form.hbs", ["Level-Up Menu!", "Subida de nivel"]],
+  ["apps/npc-quick-build-sheet.hbs", ["NPC Quick Build", "Creación rápida de PNJ"]],
+  ["apps/party-sheet.hbs", ["Party", "Equipo"]],
+  ["apps/species-drag-prompt.hbs", ["Species Drag-In", "Añadir especie"]],
+  ["apps/species-mass-generator-sheet.hbs", ["Species Mass-Generator", "Generador masivo de especies"]],
+  ["apps/weather.hbs", ["Weather", "Clima"]]
+]);
+
+Hooks.on("renderApplication", (app, html) => {
+  if (!isSpanishPTR() || !app.template?.startsWith(templatePrefix)) return;
+  const template = app.template.slice(templatePrefix.length);
+  const root = html?.querySelectorAll ? html : html?.[0];
+  if (!root?.querySelectorAll) return;
+
+  if (/^(actor|item)\/[^/]+-sheet(?:-compact)?\.hbs$/.test(template)) {
+    translateTabs(root, staticTabs);
+    translateText(root, [
+      [".rules .details > .source > label", "Source", "Fuente"],
+      [".rules .details > .sourceId > label", "Source ID", "ID de origen"],
+      ['.rules .details > .enabled > label[for="system.enabled"]', "Enabled", "Activado"],
+      [".item-list-header .item-amount > h4", "Slots used:", "Espacios usados:"]
+    ]);
+    if (template.startsWith("item/")) translateHeader(app, speciesHeaderLabels);
+  }
+
+  for (const control of root.querySelectorAll("a.item-control[title], button[title], a.sluggify[title]")) {
+    const label = controlTitles.get(control.title);
+    if (label) control.title = label;
+  }
+  for (const input of root.querySelectorAll('input[placeholder="Name"], input[placeholder="Search"]')) {
+    input.placeholder = input.placeholder === "Name" ? "Nombre" : "Buscar";
+  }
+  translateText(root, applicationLabels.get(template) ?? []);
+  const title = applicationTitles.get(template);
+  const frame = app.element?.querySelectorAll ? app.element : app.element?.[0];
+  if (title && frame?.querySelectorAll) translateText(frame, [[".window-header .window-title", ...title]]);
+});
+
+const partyLabels = [
+  ["h3", "Trainer", "Entrenador"],
+  ["small > i", "Drop actors here", "Arrastra actores aquí"],
+  ["small > i", "Drop actor here", "Arrastra un actor aquí"]
+];
+const rollLabels = [
+  ["span.mod", "Substitution", "Sustitución"],
+  ["span.type", "Roll", "Tirada"],
+  ["span.exclude", "Utilize?", "¿Usar?"]
+];
+const applicationLabels = new Map([
+  ["apps/party-sheet.hbs", partyLabels],
+  ["apps/pokemon-training-sheet.hbs", [
+    ...partyLabels,
+    ['label[for="none"]', "None", "Ninguno"],
+    ['label[for="agility-training"]', "Agility Training", "Entrenamiento de agilidad"],
+    ['label[for="brutal-training"]', "Brutal Training", "Entrenamiento brutal"],
+    ['label[for="focused-training"]', "Focused Training", "Entrenamiento de concentración"],
+    ['label[for="inspired-training"]', "Inspired Training", "Entrenamiento inspirado"],
+    ['button[type="submit"]', "Train!", "¡Entrenar!"]
+  ]],
+  ["apps/dex-sheet.hbs", [
+    [".header-label, .header-label > span", "Search", "Buscar"],
+    [".header-label, .header-label > span", "Hide Unknown", "Ocultar desconocidos"],
+    [".header-label, .header-label > span", "Hide Seen", "Ocultar vistos"],
+    [".header-label, .header-label > span", "Hide Owned", "Ocultar capturados"]
+  ]],
+  ["chat/check/check-dice-modifiers-dialog.hbs", rollLabels],
+  ["chat/check/check-modifiers-dialog.hbs", rollLabels],
+  ["chat/damage/damage-modifiers-dialog.hbs", rollLabels]
+]);
