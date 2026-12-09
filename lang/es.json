@@ -160,7 +160,8 @@
       "ApproximatePointsRemaining": "Puntos restantes aproximados: {points}",
       "Next": "Siguiente",
       "Submit": "Confirmar"
-    }
+    },
+    "StatsLevelup": "Subida"
   },
   "ITEM": {
     "Keywords": "Palabras clave",
