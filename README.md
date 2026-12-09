@@ -1,4 +1,4 @@
-# PTR 1e: etiquetas en español
+# PTR1e - Español
 
 Módulo independiente de prueba para Pokémon Tabletop Reunited 1e en Foundry VTT v13. No requiere Babele y no incluye compendios, arte ni archivos del sistema PTR.
 
