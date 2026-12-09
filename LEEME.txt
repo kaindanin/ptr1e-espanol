@@ -1,4 +1,4 @@
-PTR 1e: etiquetas en español | Beta 0.2.0-beta.2
+PTR 1e: etiquetas en español | Beta 0.2.0-beta.3
 
 Para Foundry v13, pensado para la build 13.348 y PTR 1e 4.4.3.
 No requiere Babele. No sustituye ninguna carpeta de sistemas.
@@ -15,9 +15,25 @@ Solo corrige rótulos; no traduce compendios ni cambia reglas.
 5. Para volver atrás, desactiva el módulo y recarga Foundry.
 
 Los botones conservan su acción original. El título puede omitir algunos
-según el tipo de ficha o los permisos. El módulo no cambia otros avisos
-ni ventanas que se abran al usar los botones.
+según el tipo de ficha o los permisos. La beta también cubre rótulos de otras ventanas de PTR.
 
 Prueba la ficha de especie de Absol y sus enlaces de movimientos, habilidades y
 capacidades. Revisa sus pestañas y columnas, las etiquetas de reglas y los
 controles e inventario de las fichas de entrenador normal y compacta.
+
+Beta.3 — Cobertura y comprobación
+- Origen: plantillas y código de PTR 1e 4.4.3, diccionarios oficiales inglés y español.
+- Inventario de entrenador normal y compacto: tooltip Inventario, Equipamiento,
+  Objetos clave, Objetos Pokémon, Medicinas, Poké Balls, Varios, MT y Valor total.
+  Pokédex, Equipo, Entrenamiento y Curar conservan sus acciones.
+- Se amplía el diccionario de interfaz (duración, clima, progresión, ajustes,
+  creación rápida, concursos, avisos y explorador). También se cubren rótulos
+  fijos de fichas, equipo, entrenamiento, Pokédex y algunos diálogos de tirada.
+- Permanecen fuera los textos de documentos y mundo, imágenes de tipos, valores
+  de tipos/tamaños/hábitats sin clave de presentación, y mensajes dinámicos
+  codificados directamente en JS, menús contextuales y diálogos sin selector
+  estable. Los nombres enlazados de Absol siguen usando el documento enlazado.
+- En Foundry 13.348 de prueba: actualizar, abrir ambas fichas de entrenador
+  y pasar el puntero sobre Inventario. Revisar categorías, Valor total, los
+  cuatro botones de cabecera y los tres enlaces de Absol. Comprobar que los
+  clics, las selecciones y los valores funcionan igual.
