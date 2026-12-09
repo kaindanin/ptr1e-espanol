@@ -1,4 +1,4 @@
-PTR 1e: etiquetas en español | Beta 0.2.0-beta.7
+PTR 1e: etiquetas en español | Beta 0.2.0-beta.8
 
 Para Foundry v13, pensado para la build 13.348 y PTR 1e 4.4.3.
 No requiere Babele. No sustituye ninguna carpeta de sistemas.
@@ -89,3 +89,29 @@ Beta.7 — Editar movimiento
 La traducción de la ficha individual se aplica al render de PTUMoveSheet
 y de ItemSheet, usando el formulario de PTR para reconocerla. Prueba desde
 Editar en un movimiento del entrenador y vuelve a abrirlo tras guardarlo.
+
+Beta.8 — Auditoría de controles de PTR 4.4.3
+Superficie                     | Revisado en plantillas y código
+Entrenador y Pokémon × 2       | Cabecera, pestañas, ordenar, Añadir, Editar,
+                               | Eliminar y Enviar al chat. Filas de movimientos,
+                               | objetos, rasgos, umbrales, capacidades y
+                               | efectos. Equipar/desequipar y activar/desactivar.
+Fichas de objetos              | Pestañas, cabecera, rótulos de reglas,
+                               | copiar/regenerar slug y eliminar. La vista
+                               | bloqueada conserva sus restricciones.
+Directorio y combate           | Botones propios de Actores, Objetos y Compendios,
+                               | alias de carpetas y estado de turno.
+Diálogos y aplicaciones        | Equipo, columnas, Pokédex, entrenamiento,
+                               | generadores, clima, contestación y precisión.
+Confirmaciones y errores       | Claves de eliminación, sobrescritura de Equipo
+                               | y errores distintivos de importación, notas,
+                               | compendio de especies y generación de PNJ.
+Canales de presentación        | Texto de controles, title, data-tooltip,
+                               | aria-label y contenido de texto de Tooltipster.
+
+Sin cobertura integral: controles de Foundry base y de terceros, valores
+del mundo, contenido HTML arbitrario de tooltips, y avisos generados con
+texto dinámico sin clave o procedencia estable. Hábitats va por separado.
+Prueba pendiente en instancia aislada de Foundry 13.348: alternar Equipar
+y Automatización, revisar ambas variantes de cada ficha y abrir los
+controles en modo editable y bloqueado.
