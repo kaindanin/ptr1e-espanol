@@ -398,14 +398,22 @@ function translateTrainerDetails(root) {
       const original = chip.textContent.trim();
       const translation = struggleChips.get(original);
       if (translation) chip.textContent = translation;
-      else if (/^AC: \d+$/.test(original)) chip.textContent = original.replace("AC:", "CP:");
+      else if (/^AC: \d+$/.test(original)) {
+        chip.textContent = original.replace("AC", game.i18n.localize("ITEM.AC"));
+      }
       else if (/^Range \d+$/.test(original)) chip.textContent = original.replace("Range", "Alcance");
-      // DB is also the label in the official Spanish dictionary.
+      else if (/^DB: \d+$/.test(original)) {
+        chip.textContent = original.replace("DB", game.i18n.localize("ITEM.DamageBase"));
+      }
     }
     for (const control of list.querySelectorAll(".move-tags > .tag[title], .move-tags > .tag > img[title]")) {
       const translation = struggleChips.get(control.title);
       if (translation) control.title = translation;
-      else if (/^AC: \d+$/.test(control.title)) control.title = control.title.replace("AC:", "CP:");
+      else if (/^AC: \d+$/.test(control.title)) {
+        control.title = control.title.replace("AC", game.i18n.localize("ITEM.AC"));
+      } else if (/^DB: \d+(?: |$)/.test(control.title)) {
+        control.title = control.title.replace("DB", game.i18n.localize("ITEM.DamageBase"));
+      }
     }
   }
 }
@@ -417,6 +425,7 @@ const struggleChips = new Map([
 
 function translatePartySheet(app, root) {
   translateHeader(app, partyHeaderLabels);
+  rememberOpenPartyFolders(app);
   for (const box of root.querySelectorAll(".party-list.droppable[data-party-status]")) {
     const [original, label] = partyGroups.get(box.dataset.partyStatus) ?? [];
     if (!label || !box.previousElementSibling?.matches("h3")) continue;
@@ -447,6 +456,23 @@ const directoryButtons = [
 ];
 
 const knownPartyFolders = new Map();
+
+function rememberOpenPartyFolders(app) {
+  const trainerFolder = app.trainer?.folder;
+  if (app.trainer?.type !== "character" || !trainerFolder?.id
+    || app.folders?.root?.id !== trainerFolder.id) return;
+
+  // PTR renders again after assigning each asynchronously created folder.
+  for (const [key, name] of [["party", "Party"], ["box", "Box"]]) {
+    const folder = app.folders[key];
+    if (folder?.type === "Actor" && folder.name === name && folder.id
+      && folder.folder?.id === trainerFolder.id) {
+      knownPartyFolders.set(folder.id, name);
+    }
+  }
+  const actorsDirectory = document.querySelector("#sidebar #actors");
+  if (actorsDirectory) translateDirectoryFolders(actorsDirectory);
+}
 
 function folderDisplayName(folder) {
   if (folder?.type === "JournalEntry" && folder.name === "Actor Notes"
