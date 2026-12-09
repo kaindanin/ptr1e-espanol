@@ -1,8 +1,8 @@
 {
   "PTU": {
     "LevelMiscExp": "EXP adicional",
-    "StatsBaseMod": "Mod. de base",
-    "StatsBaseTotal": "Total de base",
+    "StatsBaseMod": "Mod. base",
+    "StatsBaseTotal": "Total base",
     "HPTemp": "temp.",
     "DamageModSpecial": "Mod. de daño especial",
     "Move": {
@@ -161,7 +161,8 @@
       "Next": "Siguiente",
       "Submit": "Confirmar"
     },
-    "StatsLevelup": "Subida"
+    "StatsLevelup": "Subida",
+    "BossBars": "PS de reserva"
   },
   "ITEM": {
     "Keywords": "Palabras clave",
@@ -196,6 +197,12 @@
       "condition": "Condición",
       "reference": "Referencia",
       "spiritaction": "Acción de espíritu"
+    }
+  },
+  "DIALOG": {
+    "DeleteItem": {
+      "Title": "Confirmar eliminación",
+      "Yes": "Sí"
     }
   }
 }
