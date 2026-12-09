@@ -1,4 +1,4 @@
-PTR 1e: etiquetas en español | Beta 0.2.0-beta.6
+PTR 1e: etiquetas en español | Beta 0.2.0-beta.7
 
 Para Foundry v13, pensado para la build 13.348 y PTR 1e 4.4.3.
 No requiere Babele. No sustituye ninguna carpeta de sistemas.
@@ -84,3 +84,8 @@ Beta.6 — Añadir y fichas de movimiento
   personalizados y las variantes de alcance que no se reconocen se conservan.
 - Los Ajustes del entrenador usan las abreviaturas de la tabla principal y
   encabezados más cortos. Se conservan Caja, Equipo y los enlaces de Absol.
+
+Beta.7 — Editar movimiento
+La traducción de la ficha individual se aplica al render de PTUMoveSheet
+y de ItemSheet, usando el formulario de PTR para reconocerla. Prueba desde
+Editar en un movimiento del entrenador y vuelve a abrirlo tras guardarlo.
