@@ -1,10 +1,186 @@
 {
   "PTU": {
-    "LevelMiscExp": "EXP adicional"
+    "LevelMiscExp": "EXP adicional",
+    "StatsBaseMod": "Mod. de base",
+    "StatsBaseTotal": "Total de base",
+    "HPTemp": "temp.",
+    "DamageModSpecial": "Mod. de daño especial",
+    "Move": {
+      "Category": {
+        "Status": "Estado",
+        "Physical": "Físico",
+        "Special": "Especial"
+      }
+    },
+    "Shiny": "Variocolor",
+    "Bonus": "Bonificación",
+    "Pokeball": "Poké Ball",
+    "LevelDexExp": "EXP de Pokédex",
+    "LevelCapTraining": "Límite de nivel para EXP de entrenamiento",
+    "WeatherLabel": "Clima y efectos globales",
+    "WeatherHint": "<h4>Configura y edita el clima y otros efectos globales.</h4><p>Arrastra un objeto de efecto a esta ventana para crear un efecto global.<br>Puedes aplicar el clima a los jugadores, a la oposición o a todos los actores.</p>",
+    "DexButtonHintContent": "Escanea al Pokémon con tu Pokédex",
+    "WeatherButtonName": "Menú de clima y efectos globales",
+    "WeatherButtonHintHeading": "Menú de clima y efectos globales",
+    "WeatherButtonHintContent": "Configura y edita el clima y otros efectos globales.",
+    "Weather": {
+      "Mode": {
+        "Off": "Desactivado",
+        "Players": "Jugadores",
+        "Opposition": "Oposición",
+        "All": "Todos"
+      }
+    },
+    "PokemonTrainingSheet": {
+      "NoActor": "Debes indicar un actor para abrir este formulario",
+      "Title": "Ficha de entrenamiento Pokémon",
+      "AutoDistributeXP": "Repartir EXP automáticamente"
+    },
+    "ExpCapAmount": "Límite de EXP",
+    "DexSheet": {
+      "Title": "Pokédex"
+    },
+    "Nonbinary": "No binario",
+    "Stats": {
+      "LevelUpPointsRemaining": "Puntos de subida de nivel restantes"
+    },
+    "Type": {
+      "nuclear": "Nuclear"
+    },
+    "Migrations": {
+      "OutsideSchemaRange": "La versión indicada queda fuera del intervalo admitido por el sistema (entre {minimum} y {maximum}).",
+      "Starting": "Migrando PTR a la versión {version}. Espera sin cerrar el juego ni detener el servidor.",
+      "Summary": {
+        "HelpResources": "Se produjo un error inesperado al migrar algunos actores u objetos. Puedes informar del problema en el <a href=\"https://github.com/dylanpiera/foundry-Pokemon-Tabletop-United-System/issues\">repositorio del sistema</a> o solicitar ayuda en <a href=\"https://discord.gg/ptrfvtt\">Discord</a>.",
+        "Troubleshoot": {
+          "Hint": "Puedes repetir la migración para intentar corregir automáticamente los problemas de actores y objetos."
+        }
+      }
+    },
+    "RuleEditor": {
+      "General": {
+        "Priority": "Prioridad",
+        "Even": "Par",
+        "EvenHelpText": "Se activa si el resultado de la tirada es par."
+      }
+    },
+    "Settings": {
+      "Variant": {
+        "trainerAdvancement": {
+          "Name": "Progresión de entrenadores",
+          "Hint": "Progresión que se usa al subir de nivel a los entrenadores.",
+          "Original": "Progresión estándar original de PTU",
+          "DataRevamp": "Progresión condensada de DataNinja",
+          "ShortTrack": "Progresión condensada de PTR",
+          "PTRUpdate": "Progresión estándar de PTR",
+          "LongTrack": "Progresión extendida de PTR"
+        }
+      },
+      "Automation": {
+        "MaxEvasion": {
+          "Name": "Evasión máxima",
+          "Hint": "Evasión máxima que puede tener una criatura. El valor predeterminado es 9."
+        }
+      },
+      "Generation": {
+        "DefaultTokenImageExtension": {
+          "Name": "Extensión predeterminada de imagen de ficha",
+          "Hint": "Extensión de archivo que se busca para la imagen de ficha al generar un Pokémon."
+        }
+      },
+      "Homebrew": {
+        "NuclearType": {
+          "Name": "Habilitar el tipo Nuclear",
+          "Hint": "Añade el tipo Nuclear de Pokémon Uranium a partir de la recopilación de reglas caseras de DataNinja."
+        },
+        "ShadowType": {
+          "Name": "Habilitar el tipo Oscuro",
+          "Hint": "Añade el tipo Oscuro de Pokémon Colosseum según el reglamento de PTR."
+        }
+      }
+    },
+    "Contests": {
+      "Cool": "Carisma",
+      "Tough": "Dureza",
+      "Beauty": "Belleza",
+      "Smart": "Ingenio",
+      "Cute": "Dulzura"
+    },
+    "Dialog": {
+      "CaptureSuccess": {
+        "UserNotFound": "El entrenador seleccionado no tiene un usuario asignado. Inténtalo de nuevo."
+      }
+    },
+    "CompendiumBrowser": {
+      "Enrichment": {
+        "UnknownFilterSetting": "Filtro «{filterName}» desconocido en la pestaña {tabName}",
+        "UnknownTab": "Pestaña «{tabName}» desconocida en el explorador de compendios",
+        "LikelyMalformedExpressionBrowserCrashed": "La expresión probablemente tiene un formato incorrecto y ha impedido abrir el explorador de compendios."
+      },
+      "FilterOptions": {
+        "LearnableMoves": "Movimientos que puede aprender",
+        "Abilities": "Habilidades que puede obtener",
+        "Capabilities": "Capacidades que puede obtener",
+        "Keywords": "Palabras clave"
+      }
+    },
+    "Alliance": {
+      "Neutral": "Neutral"
+    },
+    "RulebookJournalSheetName": "Ficha del reglamento",
+    "NpcQuickBuild": {
+      "TrainerQuickBuild": "Creación rápida de entrenadores",
+      "Name": "Nombre",
+      "Nickname": "Apodo",
+      "Alliance": "Alianza",
+      "TrainerLevel": "Nivel de entrenador",
+      "Image": "Imagen",
+      "Classes": "Clases",
+      "ClassesRestricted": "Limitar a las clases elegidas",
+      "Features": "Rasgos",
+      "Edges": "Ventajas",
+      "Skills": "Competencias",
+      "Stats": "Estadísticas",
+      "PartyPkmn": "Pokémon del equipo",
+      "PartySize": "Tamaño del equipo",
+      "Level": "Nivel",
+      "Lv": "Nv.",
+      "Gender": "Género",
+      "Sex": "Sexo",
+      "Shiny": "Variocolor",
+      "SpeciesName": "Especie",
+      "RemovePokemon": "Quitar Pokémon",
+      "RandomizePokemon": "Elegir Pokémon al azar",
+      "Page": {
+        "TrainerInfo": "Información del entrenador",
+        "FeaturesEdges": "Rasgos y ventajas",
+        "SkillsStats": "Competencias y estadísticas",
+        "Party": "Pokémon del equipo"
+      },
+      "ApproximatePointsRemaining": "Puntos restantes aproximados: {points}",
+      "Next": "Siguiente",
+      "Submit": "Confirmar"
+    }
   },
   "ITEM": {
     "Keywords": "Palabras clave",
-    "StackSlugs": "Acumular slugs"
+    "StackSlugs": "Acumular slugs",
+    "Bonus": "Bonificación",
+    "Duration": {
+      "Value": "Duración",
+      "Unit": {
+        "Label": "Unidad de duración",
+        "Rounds": "Asaltos",
+        "Encounter": "Fin del encuentro",
+        "Unlimited": "Ilimitada (no caduca)"
+      },
+      "Expiry": {
+        "Label": "Momento de expiración",
+        "TurnStart": "Inicio del turno",
+        "TurnEnd": "Fin del turno",
+        "RoundStart": "Inicio del asalto"
+      }
+    }
   },
   "RULES": {
     "Types": {
@@ -13,7 +189,12 @@
   },
   "TYPES": {
     "Item": {
-      "conditionPlural": "Condiciones"
+      "conditionPlural": "Condiciones",
+      "pokeedge": "Ventaja Pokémon",
+      "dexentry": "Entrada de la Pokédex",
+      "condition": "Condición",
+      "reference": "Referencia",
+      "spiritaction": "Acción de espíritu"
     }
   }
 }
